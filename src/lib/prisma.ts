@@ -8,9 +8,11 @@ const adapter = new PrismaBetterSqlite3({
 
 export const prisma = new PrismaClient({ adapter });
 
-try {
-  await prisma.$queryRawUnsafe('PRAGMA journal_mode=WAL');
-  await prisma.$queryRawUnsafe('PRAGMA busy_timeout=5000');
-} catch {
-  // WAL mode is optional; fallback to default
+export async function initDatabase() {
+  try {
+    await prisma.$queryRawUnsafe('PRAGMA journal_mode=WAL');
+    await prisma.$queryRawUnsafe('PRAGMA busy_timeout=5000');
+  } catch {
+    // WAL mode is optional; fallback to default
+  }
 }

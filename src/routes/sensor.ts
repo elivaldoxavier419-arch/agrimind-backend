@@ -32,12 +32,12 @@ async function saveReading(app: FastifyInstance, reply: any, body: any) {
     });
   }
 
-  const { temperatura, umidadeAr, qualidadeAr, umidadeSolo, ventilador, bomba } = parsed.data;
+  const { temperatura, umidadeAr, qualidadeAr, umidadeSolo, ventilador, bomba, userId } = parsed.data;
   logLeitura(temperatura, umidadeAr, qualidadeAr, umidadeSolo, ventilador, bomba);
 
   try {
     const registro = await prisma.leitura.create({
-      data: { temperatura, umidadeAr, qualidadeAr, umidadeSolo, ventilador, bomba },
+      data: { temperatura, umidadeAr, qualidadeAr, umidadeSolo, ventilador, bomba, userId: userId ?? null },
     });
 
     emitNewReading(app, registro);
@@ -50,6 +50,7 @@ async function saveReading(app: FastifyInstance, reply: any, body: any) {
 }
 
 export async function sensorRoutes(app: FastifyInstance) {
+  // Rotas originais (ESP32)
   app.post('/api/dados', async (request, reply) => {
     return saveReading(app, reply, request.body);
   });
@@ -82,6 +83,86 @@ export async function sensorRoutes(app: FastifyInstance) {
       return reply.send(dados[0] ?? null);
     } catch (error) {
       _request.log.error(error);
+      return reply.status(500).send({ error: 'Erro ao buscar última leitura' });
+    }
+  });
+
+  // Rotas compatíveis com o frontend (com userId) - com /api
+  app.post('/api/sensors', async (request, reply) => {
+    return saveReading(app, reply, request.body);
+  });
+
+  app.get('/api/sensors/:userId', async (request, reply) => {
+    const { userId } = request.params as { userId: string };
+    const { limit } = request.query as { limit?: string };
+
+    try {
+      const dados = await prisma.leitura.findMany({
+        where: { userId: Number(userId) },
+        orderBy: { createdAt: 'desc' },
+        take: limit ? Number(limit) : 20,
+      });
+
+      return reply.send(dados);
+    } catch (error) {
+      request.log.error(error);
+      return reply.status(500).send({ error: 'Erro ao buscar leituras' });
+    }
+  });
+
+  app.get('/api/sensors/:userId/latest', async (request, reply) => {
+    const { userId } = request.params as { userId: string };
+
+    try {
+      const dados = await prisma.leitura.findMany({
+        where: { userId: Number(userId) },
+        orderBy: { createdAt: 'desc' },
+        take: 1,
+      });
+
+      return reply.send(dados[0] ?? null);
+    } catch (error) {
+      request.log.error(error);
+      return reply.status(500).send({ error: 'Erro ao buscar última leitura' });
+    }
+  });
+
+  // Rotas compatíveis sem /api (para o frontend)
+  app.post('/sensors', async (request, reply) => {
+    return saveReading(app, reply, request.body);
+  });
+
+  app.get('/sensors/:userId', async (request, reply) => {
+    const { userId } = request.params as { userId: string };
+    const { limit } = request.query as { limit?: string };
+
+    try {
+      const dados = await prisma.leitura.findMany({
+        where: { userId: Number(userId) },
+        orderBy: { createdAt: 'desc' },
+        take: limit ? Number(limit) : 20,
+      });
+
+      return reply.send(dados);
+    } catch (error) {
+      request.log.error(error);
+      return reply.status(500).send({ error: 'Erro ao buscar leituras' });
+    }
+  });
+
+  app.get('/sensors/:userId/latest', async (request, reply) => {
+    const { userId } = request.params as { userId: string };
+
+    try {
+      const dados = await prisma.leitura.findMany({
+        where: { userId: Number(userId) },
+        orderBy: { createdAt: 'desc' },
+        take: 1,
+      });
+
+      return reply.send(dados[0] ?? null);
+    } catch (error) {
+      request.log.error(error);
       return reply.status(500).send({ error: 'Erro ao buscar última leitura' });
     }
   });

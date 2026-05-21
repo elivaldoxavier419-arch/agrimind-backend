@@ -7,6 +7,7 @@ export const sensorBodySchema = z.object({
   umidadeSolo: z.number().min(0).max(4095),
   ventilador: z.boolean(),
   bomba: z.boolean(),
+  userId: z.number().int().positive().optional(),
 });
 
 export type SensorBody = z.infer<typeof sensorBodySchema>;
