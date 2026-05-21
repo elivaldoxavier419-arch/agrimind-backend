@@ -1,0 +1,30 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  nome      String?
+  senha     String?
+  foto      String?
+  telefone  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Leitura {
+  id          Int      @id @default(autoincrement())
+  temperatura Float
+  umidadeAr   Float
+  qualidadeAr Float
+  umidadeSolo Float
+  ventilador  Boolean
+  bomba       Boolean
+  createdAt   DateTime @default(now())
+}
